@@ -1,0 +1,1 @@
+$env:TF_VAR_github_token = Read-Host "Enter NEW GitHub Token"
