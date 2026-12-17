@@ -1,0 +1,5 @@
+aws_region    = "us-east-2"
+ami_id        = "ami-09db6742e2c69d279"
+instance_type = "t3.micro"
+instance_name = "terraform-provisioner-remote-exec"
+key_name      = "terraform-provisioner-remote-exec-key-pair"
