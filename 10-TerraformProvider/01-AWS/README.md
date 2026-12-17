@@ -37,4 +37,5 @@ provider "aws" {
 terraform init
 terraform validate
 terraform providers
+terraform init -upgrade
 ```
