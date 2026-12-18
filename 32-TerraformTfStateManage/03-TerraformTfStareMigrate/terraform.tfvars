@@ -3,7 +3,7 @@ ami_id        = "ami-03a112ae6a20795ec"
 instance_type = "t2.micro"
 
 instances = {
-  terraform-tfstate = {
+  terraform-tfstate-migrate = {
     name = "terraform-tfstate-migrate"
     env  = "Development"
   }

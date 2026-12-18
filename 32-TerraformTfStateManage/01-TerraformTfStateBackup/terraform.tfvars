@@ -3,7 +3,7 @@ ami_id        = "ami-03a112ae6a20795ec"
 instance_type = "t2.micro"
 
 instances = {
-  terraform-tfstate = {
+  terraform-tfstate-backup = {
     name = "terraform-tfstate-backup"
     env  = "Development"
   }
