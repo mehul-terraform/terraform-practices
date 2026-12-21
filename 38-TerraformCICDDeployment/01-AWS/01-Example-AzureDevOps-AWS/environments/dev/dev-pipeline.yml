@@ -138,16 +138,13 @@ stages:
               terraform version
 
               # Locate Terraform environment
-              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
-                -maxdepth 1 -type d -iname "dev" | head -1)
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" -maxdepth 1 -type d -iname "dev" | head -1)
 
               if [ -z "$TF_DIR" ]; then
                 echo "ERROR: Dev environment directory not found."
                 exit 1
               fi
-
               echo "Terraform directory: $TF_DIR"
-
               cd "$TF_DIR"
 
               # Terraform Init
@@ -193,24 +190,20 @@ stages:
 
               # Install Terraform
               wget -q https://releases.hashicorp.com/terraform/1.12.0/terraform_1.12.0_linux_amd64.zip
-
               unzip -o terraform_1.12.0_linux_amd64.zip
-
               sudo mv terraform /usr/local/bin/terraform
 
+              # terraform version
               terraform version
 
               # Locate Terraform environment
-              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
-                -maxdepth 1 -type d -iname "dev" | head -1)
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" -maxdepth 1 -type d -iname "dev" | head -1)
 
               if [ -z "$TF_DIR" ]; then
                 echo "ERROR: Dev environment directory not found."
                 exit 1
               fi
-
               echo "Terraform directory: $TF_DIR"
-
               cd "$TF_DIR"
 
               # Terraform Init
@@ -221,7 +214,7 @@ stages:
                 -backend-config="use_lockfile=true"
 
               # Terraform Apply
-              terraform apply -auto-approve -var-file=terraform.tfvars
+              terraform destroy -auto-approve -var-file=terraform.tfvars
 
           env:
             AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
