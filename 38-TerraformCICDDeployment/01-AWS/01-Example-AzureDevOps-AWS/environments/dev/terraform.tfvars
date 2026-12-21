@@ -163,7 +163,7 @@ instances = {
     ami_id        = "ami-03a112ae6a20795ec"
     instance_type = "t3.micro"
     subnet_key    = "api-dev-public"
-    sg_key        = "api-dev"
+    sg_key        = "web-dev"
     key_pair_key  = "api-dev-key"
     instance_name = "terraform-api-dev-cicd"
   }
