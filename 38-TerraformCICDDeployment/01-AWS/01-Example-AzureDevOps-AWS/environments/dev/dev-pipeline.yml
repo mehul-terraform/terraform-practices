@@ -30,7 +30,7 @@ stages:
         - task: CopyFiles@2
           displayName: 'Copy all repository contents to artifacts'
           inputs:
-            SourceFolder: '$(System.DefaultWorkingDirectory)'
+            SourceFolder: '$(System.DefaultWorkingDirectory)/38-TerraformCICDDeployment/01-AWS/01-Example-AzureDevOps-AWS'
             Contents: '**'
             TargetFolder: '$(Build.ArtifactStagingDirectory)'
 
