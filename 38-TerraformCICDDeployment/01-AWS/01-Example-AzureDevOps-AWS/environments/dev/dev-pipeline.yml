@@ -23,8 +23,11 @@ stages:
 
 - stage: Build
   displayName: 'Build terraform code'
+
   jobs:
     - job: BuildJob
+      displayName: 'Build Terraform Artifacts'
+
       steps:
 
         - task: CopyFiles@2
@@ -57,6 +60,7 @@ stages:
 
     - job: Bootstrap
       displayName: 'Bootstrap AWS Resources'
+
       pool:
         vmImage: 'ubuntu-latest'
 
@@ -67,11 +71,26 @@ stages:
           inputs:
             targetType: 'inline'
             script: |
-              set -e
+              set -euo pipefail
+
+              # Validate variables
+              if [ -z "$TF_STATE_BUCKET" ]; then
+                echo "ERROR: TF_STATE_BUCKET is empty."
+                exit 1
+              fi
+
+              if [ -z "$AWS_DEFAULT_REGION" ]; then
+                echo "ERROR: AWS region is empty."
+                exit 1
+              fi
+
+              echo "Checking S3 backend bucket..."
+              echo "Bucket: $TF_STATE_BUCKET"
+              echo "Region: $AWS_DEFAULT_REGION"
 
               # Check whether S3 bucket already exists
               if aws s3api head-bucket \
-                --bucket "$(tf_state_bucket)" 2>/dev/null; then
+                --bucket "$TF_STATE_BUCKET" 2>/dev/null; then
 
                 echo "S3 bucket already exists, skipping."
 
@@ -80,27 +99,27 @@ stages:
                 echo "Creating S3 bucket..."
 
                 aws s3api create-bucket \
-                  --bucket "$(tf_state_bucket)" \
-                  --region "$(aws_region)" \
+                  --bucket "$TF_STATE_BUCKET" \
+                  --region "$AWS_DEFAULT_REGION" \
                   --create-bucket-configuration \
-                  LocationConstraint="$(aws_region)"
+                  LocationConstraint="$AWS_DEFAULT_REGION"
 
               fi
 
               # Enable S3 bucket versioning
               aws s3api put-bucket-versioning \
-                --bucket "$(tf_state_bucket)" \
+                --bucket "$TF_STATE_BUCKET" \
                 --versioning-configuration Status=Enabled
 
               # Enable server-side encryption
               aws s3api put-bucket-encryption \
-                --bucket "$(tf_state_bucket)" \
+                --bucket "$TF_STATE_BUCKET" \
                 --server-side-encryption-configuration \
                 '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
 
               # Block public access
               aws s3api put-public-access-block \
-                --bucket "$(tf_state_bucket)" \
+                --bucket "$TF_STATE_BUCKET" \
                 --public-access-block-configuration \
                 BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 
@@ -111,6 +130,7 @@ stages:
             AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
             AWS_DEFAULT_REGION: $(aws_region)
             AWS_REGION: $(aws_region)
+            TF_STATE_BUCKET: $(tf_state_bucket)
 
 
     # --------------------------------------------------------
@@ -134,7 +154,7 @@ stages:
           inputs:
             targetType: 'inline'
             script: |
-              set -e
+              set -euo pipefail
 
               # Install Terraform
               wget -q https://releases.hashicorp.com/terraform/1.12.0/terraform_1.12.0_linux_amd64.zip
@@ -145,8 +165,14 @@ stages:
 
               terraform version
 
-              # Run Terraform
-              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" -maxdepth 1 -iname "dev" -type d | head -1)
+              # Locate Terraform environment
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              if [ -z "$TF_DIR" ]; then
+                echo "ERROR: Dev environment directory not found."
+                exit 1
+              fi
 
               echo "Terraform directory: $TF_DIR"
 
@@ -154,9 +180,9 @@ stages:
 
               # Terraform Init
               terraform init \
-                -backend-config="bucket=$(tf_state_bucket)" \
-                -backend-config="key=$(tf_state_key)" \
-                -backend-config="region=$(aws_region)" \
+                -backend-config="bucket=$TF_STATE_BUCKET" \
+                -backend-config="key=$TF_STATE_KEY" \
+                -backend-config="region=$AWS_DEFAULT_REGION" \
                 -backend-config="use_lockfile=true"
 
               # Terraform Validate
@@ -170,6 +196,8 @@ stages:
             AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
             AWS_DEFAULT_REGION: $(aws_region)
             AWS_REGION: $(aws_region)
+            TF_STATE_BUCKET: $(tf_state_bucket)
+            TF_STATE_KEY: $(tf_state_key)
 
 
 # ============================================================
@@ -180,9 +208,10 @@ stages:
   displayName: 'Terraform Apply'
   dependsOn: Plan
 
-  condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/dev'), ne(variables['Build.Reason'], 'PullRequest'))
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'), ne(variables['Build.Reason'], 'PullRequest'))
 
   jobs:
+
     - job: Terraform_Apply
       displayName: 'Terraform Apply'
 
@@ -199,7 +228,7 @@ stages:
           inputs:
             targetType: 'inline'
             script: |
-              set -e
+              set -euo pipefail
 
               # Install Terraform
               wget -q https://releases.hashicorp.com/terraform/1.12.0/terraform_1.12.0_linux_amd64.zip
@@ -210,8 +239,14 @@ stages:
 
               terraform version
 
-              # Run Terraform
-              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" -maxdepth 1 -iname "dev" -type d | head -1)
+              # Locate Terraform environment
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              if [ -z "$TF_DIR" ]; then
+                echo "ERROR: Dev environment directory not found."
+                exit 1
+              fi
 
               echo "Terraform directory: $TF_DIR"
 
@@ -219,9 +254,9 @@ stages:
 
               # Terraform Init
               terraform init \
-                -backend-config="bucket=$(tf_state_bucket)" \
-                -backend-config="key=$(tf_state_key)" \
-                -backend-config="region=$(aws_region)" \
+                -backend-config="bucket=$TF_STATE_BUCKET" \
+                -backend-config="key=$TF_STATE_KEY" \
+                -backend-config="region=$AWS_DEFAULT_REGION" \
                 -backend-config="use_lockfile=true"
 
               # Terraform Apply
@@ -232,3 +267,5 @@ stages:
             AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
             AWS_DEFAULT_REGION: $(aws_region)
             AWS_REGION: $(aws_region)
+            TF_STATE_BUCKET: $(tf_state_bucket)
+            TF_STATE_KEY: $(tf_state_key)
