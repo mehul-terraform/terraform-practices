@@ -15,11 +15,6 @@ variables:
 - group: terraform-dev
 
 stages:
-
-# ============================================================
-# BUILD STAGE
-# ============================================================
-
 - stage: Build
   displayName: 'Build terraform code'
 
@@ -28,7 +23,6 @@ stages:
       displayName: 'Build Terraform Artifacts'
 
       steps:
-
         - task: CopyFiles@2
           displayName: 'Copy all repository contents to artifacts'
           inputs:
@@ -43,28 +37,15 @@ stages:
             artifactName: 'terraform_drop'
 
 
-# ============================================================
-# PLAN STAGE
-# ============================================================
-
 - stage: Plan
   displayName: 'Terraform Plan'
   dependsOn: Build
-
   jobs:
-
-    # --------------------------------------------------------
-    # BOOTSTRAP AWS RESOURCES
-    # --------------------------------------------------------
-
     - job: Bootstrap
       displayName: 'Bootstrap AWS Resources'
-
       pool:
         vmImage: 'ubuntu-latest'
-
       steps:
-
         - task: Bash@3
           displayName: 'Ensure Backend S3 Bucket Exists'
           inputs:
@@ -131,20 +112,12 @@ stages:
             AWS_REGION: $(aws_region)
             TF_STATE_BUCKET: $(tf_state_bucket)
 
-
-    # --------------------------------------------------------
-    # TERRAFORM PLAN
-    # --------------------------------------------------------
-
     - job: Terraform_Plan
       displayName: 'Terraform Plan'
       dependsOn: Bootstrap
-
       pool:
         vmImage: 'ubuntu-latest'
-
       steps:
-
         - download: current
           artifact: terraform_drop
 
@@ -198,27 +171,16 @@ stages:
             TF_STATE_BUCKET: $(tf_state_bucket)
             TF_STATE_KEY: $(tf_state_key)
 
-
-# ============================================================
-# APPLY STAGE
-# ============================================================
-
 - stage: Apply
   displayName: 'Terraform Apply'
   dependsOn: Plan
-
   condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'), ne(variables['Build.Reason'], 'PullRequest'))
-
   jobs:
-
     - job: Terraform_Apply
       displayName: 'Terraform Apply'
-
       pool:
         vmImage: 'ubuntu-latest'
-
       steps:
-
         - download: current
           artifact: terraform_drop
 

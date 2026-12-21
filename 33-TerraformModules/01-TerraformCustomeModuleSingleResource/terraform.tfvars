@@ -10,6 +10,6 @@ availability_zone = "us-east-2a"
 sg_name       = "terraform-sg"
 ami_id        = "ami-03a112ae6a20795ec"
 instance_type = "t2.micro"
-instance_name = "terraform-module"
+instance_name = "terraform-module-single-resource"
 key_name      = "terraform-module-keypair"
 

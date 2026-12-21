@@ -156,7 +156,7 @@ instances = {
     subnet_key    = "web-qa-public"
     sg_key        = "web-qa"
     key_pair_key  = "web-qa-key"
-    instance_name = "terraform-web-qa-server"
+    instance_name = "terraform-web-qa-cicd"
   }
 
   api-qa = {
@@ -165,6 +165,6 @@ instances = {
     subnet_key    = "api-qa-public"
     sg_key        = "web-qa"
     key_pair_key  = "api-qa-key"
-    instance_name = "terraform-api-qa-server"
+    instance_name = "terraform-api-qa-cicd"
   }
 }
