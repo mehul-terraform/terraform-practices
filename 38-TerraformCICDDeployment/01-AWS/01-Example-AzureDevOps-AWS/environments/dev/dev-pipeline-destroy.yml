@@ -1,0 +1,131 @@
+
+trigger: none
+
+pr: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+- group: terraform-dev
+stages:
+
+- stage: Destroy
+  displayName: 'Terraform Destroy'
+
+  jobs:
+
+    - job: Terraform_Destroy
+      displayName: 'Destroy AWS Infrastructure'
+
+      steps:   
+        - download: current
+          artifact: terraform_drop        
+
+        - task: Bash@3
+          displayName: 'Install Terraform'
+          inputs:
+            targetType: 'inline'
+            script: |
+              set -euo pipefail
+
+              wget -q https://releases.hashicorp.com/terraform/1.12.0/terraform_1.12.0_linux_amd64.zip
+
+              unzip -o terraform_1.12.0_linux_amd64.zip
+
+              sudo mv terraform /usr/local/bin/terraform
+
+              terraform version    
+
+        - task: Bash@3
+          displayName: 'Terraform Init'
+          inputs:
+            targetType: 'inline'
+            script: |
+              set -euo pipefail
+
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              if [ -z "$TF_DIR" ]; then
+                echo "ERROR: Dev environment directory not found."
+                exit 1
+              fi
+
+              echo "Terraform directory: $TF_DIR"
+
+              cd "$TF_DIR"
+
+              terraform init \
+                -backend-config="bucket=$TF_STATE_BUCKET" \
+                -backend-config="key=$TF_STATE_KEY" \
+                -backend-config="region=$AWS_DEFAULT_REGION" \
+                -backend-config="use_lockfile=true"
+
+          env:
+            AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+            AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+            AWS_DEFAULT_REGION: $(aws_region)
+            AWS_REGION: $(aws_region)
+            TF_STATE_BUCKET: $(tf_state_bucket)
+            TF_STATE_KEY: $(tf_state_key)
+
+        - task: Bash@3
+          displayName: 'Terraform Destroy Plan'
+          inputs:
+            targetType: 'inline'
+            script: |
+              set -euo pipefail
+
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              cd "$TF_DIR"
+
+              terraform plan -destroy -var-file=terraform.tfvars -out=dev-destroy.tfplan
+
+              echo "Terraform destroy plan generated."
+
+          env:
+            AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+            AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+            AWS_DEFAULT_REGION: $(aws_region)
+            AWS_REGION: $(aws_region)        
+
+        - task: Bash@3
+          displayName: 'Review Terraform Destroy Plan'
+          inputs:
+            targetType: 'inline'
+            script: |
+              set -euo pipefail
+
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              cd "$TF_DIR"
+
+              terraform show dev-destroy.tfplan       
+
+        - task: Bash@3
+          displayName: 'Execute Terraform Destroy'
+          inputs:
+            targetType: 'inline'
+            script: |
+              set -euo pipefail
+
+              TF_DIR=$(find "$(Pipeline.Workspace)/terraform_drop/environments" \
+                -maxdepth 1 -type d -iname "dev" | head -1)
+
+              cd "$TF_DIR"
+
+              terraform apply -auto-approve dev-destroy.tfplan
+
+              echo "======================================"
+              echo "Terraform Destroy Completed!"
+              echo "======================================"
+
+          env:
+            AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+            AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+            AWS_DEFAULT_REGION: $(aws_region)
+            AWS_REGION: $(aws_region)
