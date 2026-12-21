@@ -3,72 +3,72 @@ aws_region = "us-east-2"
 
 # VPC Configuration
 vpcs = {
-  dev = {
+  web-dev = {
     vpc_cidr = "10.0.0.0/16"
-    vpc_name = "dev-vpc"
+    vpc_name = "web-dev-vpc"
   }
 
-  prod = {
+  api-dev = {
     vpc_cidr = "10.1.0.0/16"
-    vpc_name = "prod-vpc"
+    vpc_name = "api-dev-vpc"
   }
 }
 
 # Subnet Configuration
 subnets = {
-  dev-public = {
+  web-dev-public = {
     subnet_cidr       = "10.0.1.0/24"
-    subnet_name       = "dev-public-subnet-1"
+    subnet_name       = "web-dev-public-subnet-1"
     availability_zone = "us-east-2a"
-    vpc_key           = "dev"
+    vpc_key           = "web-dev"
   }
 
-  prod-public = {
+  api-dev-public = {
     subnet_cidr       = "10.1.1.0/24"
-    subnet_name       = "prod-public-subnet-1"
+    subnet_name       = "api-dev-public-subnet-1"
     availability_zone = "us-east-2a"
-    vpc_key           = "prod"
+    vpc_key           = "api-dev"
   }
 }
 
 # Internet Gateway Configuration
 internet_gateways = {
-  dev-igw = {
-    name    = "dev-igw"
-    vpc_key = "dev"
+  web-dev-igw = {
+    name    = "web-dev-igw"
+    vpc_key = "web-dev"
   }
 
-  prod-igw = {
-    name    = "prod-igw"
-    vpc_key = "prod"
+  api-dev-igw = {
+    name    = "api-dev-igw"
+    vpc_key = "api-dev"
   }
 }
 
 # Route Table Configuration
 route_tables = {
-  dev-rt = {
-    name    = "dev-main-rt"
-    vpc_key = "dev"
-    igw_key = "dev-igw"
+  web-dev-rt = {
+    name    = "web-dev-main-rt"
+    vpc_key = "web-dev"
+    igw_key = "web-dev-igw"
   }
 
-  prod-rt = {
-    name    = "prod-main-rt"
-    vpc_key = "prod"
-    igw_key = "prod-igw"
+  api-dev-rt = {
+    name    = "api-dev-main-rt"
+    vpc_key = "api-dev"
+    igw_key = "api-dev-igw"
   }
 }
 
 # Route Table Association Configuration
 route_table_associations = {
-  dev-association-1 = {
-    subnet_key      = "dev-public"
-    route_table_key = "dev-rt"
+  web-dev-association-1 = {
+    subnet_key      = "web-dev-public"
+    route_table_key = "web-dev-rt"
   }
 
-  prod-association-1 = {
-    subnet_key      = "prod-public"
-    route_table_key = "prod-rt"
+  api-dev-association-1 = {
+    subnet_key      = "api-dev-public"
+    route_table_key = "api-dev-rt"
   }
 
 }
@@ -76,10 +76,10 @@ route_table_associations = {
 # Security Group
 
 security_groups = {
-  web = {
-    sg_name     = "terraform-web-sg"
+  web-dev = {
+    sg_name     = "terraform-web-dev-sg"
     description = "Allow HTTP and HTTPS traffic"
-    vpc_key     = "dev"
+    vpc_key     = "web-dev"
 
     ingress_rules = [
       {
@@ -108,10 +108,10 @@ security_groups = {
     ]
   }
 
-  prod = {
-    sg_name     = "terraform-ssh-sg"
+  api-dev = {
+    sg_name     = "terraform-api-dev-sg"
     description = "Allow SSH access"
-    vpc_key     = "prod"
+    vpc_key     = "api-dev"
 
     ingress_rules = [
       {
@@ -138,33 +138,33 @@ security_groups = {
 
 
 key_pairs = {
-  dev-key = {
-    key_name = "terraform-dev-key-pair"
+  web-dev-key = {
+    key_name = "terraform-web-dev-key-pair"
   }
 
-  prod-key = {
-    key_name = "terraform-prod-key-pair"
+  api-dev-key = {
+    key_name = "terraform-api-dev-key-pair"
   }
 }
 
 # EC2 Instance
 
 instances = {
-  dev = {
+  web-dev = {
     ami_id        = "ami-03a112ae6a20795ec"
     instance_type = "t3.micro"
-    subnet_key    = "dev-public"
-    sg_key        = "web"
-    key_pair_key  = "dev-key"
-    instance_name = "terraform-dev-server"
+    subnet_key    = "web-dev-public"
+    sg_key        = "web-dev"
+    key_pair_key  = "web-dev-key"
+    instance_name = "terraform-web-dev-server"
   }
 
-  prod = {
+  api-dev = {
     ami_id        = "ami-03a112ae6a20795ec"
-    instance_type = "t3.small"
-    subnet_key    = "prod-public"
-    sg_key        = "web"
-    key_pair_key  = "prod-key"
-    instance_name = "terraform-prod-server"
+    instance_type = "t3.micro"
+    subnet_key    = "api-dev-public"
+    sg_key        = "web-dev"
+    key_pair_key  = "api-dev-key"
+    instance_name = "terraform-api-dev-server"
   }
 }
