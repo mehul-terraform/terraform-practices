@@ -156,7 +156,7 @@ instances = {
     subnet_key    = "web-dev-public"
     sg_key        = "web-dev"
     key_pair_key  = "web-dev-key"
-    instance_name = "terraform-web-dev-server"
+    instance_name = "terraform-web-dev-workspace"
   }
 
   api-dev = {
@@ -165,6 +165,6 @@ instances = {
     subnet_key    = "api-dev-public"
     sg_key        = "api-dev"
     key_pair_key  = "api-dev-key"
-    instance_name = "terraform-api-dev-server"
+    instance_name = "terraform-api-dev-workspace"
   }
 }
