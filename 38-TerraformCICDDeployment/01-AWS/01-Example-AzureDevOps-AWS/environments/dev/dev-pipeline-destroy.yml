@@ -118,11 +118,7 @@ stages:
 
               cd "$TF_DIR"
 
-              terraform apply -auto-approve dev-destroy.tfplan
-
-              echo "======================================"
-              echo "Terraform Destroy Completed!"
-              echo "======================================"
+              terraform apply -auto-approve dev-destroy.tfplan            
 
           env:
             AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
